@@ -5,13 +5,19 @@ namespace Yireo\GoogleTagManager2HyvaCheckout\Test\Unit\MageWire;
 
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\DataObject;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Payment;
+use Magewirephp\Magewire\Attributes\On;
+use Magewirephp\Magewire\Features\SupportMagewireBackwardsCompatibility\HandleBackwardsCompatibility;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
 use Yireo\GoogleTagManager2\DataLayer\Event\AddPaymentInfo;
 use Yireo\GoogleTagManager2\DataLayer\Event\AddShippingInfo;
+use Yireo\GoogleTagManager2HyvaCheckout\MageWire\Checkout;
 
 class CheckoutTest extends TestCase
 {
@@ -169,6 +175,111 @@ class CheckoutTest extends TestCase
         $component->triggerShippingMethod();
 
         $this->assertSame([], $component->dispatched);
+    }
+
+    public function testListenersAreBoundToHyvaCheckoutEvents(): void
+    {
+        $this->assertSame(['shipping_method_selected'], $this->getOnAttributeArguments('triggerShippingMethod'));
+        $this->assertSame(['payment_method_selected'], $this->getOnAttributeArguments('triggerPaymentMethod'));
+
+        $attributes = (new ReflectionClass(Checkout::class))->getAttributes(HandleBackwardsCompatibility::class);
+        $this->assertCount(1, $attributes);
+        $this->assertSame(['enabled' => false], $attributes[0]->getArguments());
+    }
+
+    public function testEventIsDispatchedAsSinglePositionalParam(): void
+    {
+        $event = $this->event('add_shipping_info', 'flatrate_flatrate');
+        $this->givenQuote(42, 'checkmo');
+        $this->addShippingInfo->method('get')->willReturn($event);
+
+        $component = $this->createComponent();
+        $component->triggerShippingMethod(method: 'flatrate', carrier: 'flatrate', code: 'flatrate_flatrate');
+
+        $this->assertSame([['ga:trigger-event', $event]], $component->dispatched);
+        $this->assertSame(1, $component->skipRenderCount);
+    }
+
+    public function testGetQuoteExceptionIsHandledSilently(): void
+    {
+        $this->checkoutSession->method('getQuoteId')->willReturn(42);
+        $this->checkoutSession->method('getQuote')->willThrowException(new LocalizedException(__('No quote')));
+        $this->addShippingInfo->expects($this->never())->method('get');
+        $this->addPaymentInfo->expects($this->never())->method('get');
+
+        $component = $this->createComponent();
+        $component->triggerShippingMethod();
+        $component->triggerPaymentMethod();
+
+        $this->assertSame([], $component->dispatched);
+        $this->assertSame(2, $component->skipRenderCount);
+    }
+
+    public function testShippingEventExceptionIsHandledSilently(): void
+    {
+        $this->givenQuote(42, 'checkmo');
+        $this->addShippingInfo->method('get')->willThrowException(new NoSuchEntityException());
+
+        $component = $this->createComponent();
+        $component->triggerShippingMethod();
+
+        $this->assertSame([], $component->dispatched);
+    }
+
+    public function testEventsAreDeduplicatedPerEventName(): void
+    {
+        $shippingEvent = $this->event('add_shipping_info', 'flatrate_flatrate');
+        $paymentEvent = $this->event('add_payment_info', 'checkmo');
+        $this->givenQuote(42, 'checkmo');
+        $this->addShippingInfo->method('get')->willReturn($shippingEvent);
+        $this->addPaymentInfo->method('get')->willReturn($paymentEvent);
+
+        $component = $this->createComponent();
+        $component->triggerShippingMethod();
+        $component->triggerPaymentMethod();
+        $component->triggerShippingMethod();
+        $component->triggerPaymentMethod();
+
+        $this->assertSame(
+            [['ga:trigger-event', $shippingEvent], ['ga:trigger-event', $paymentEvent]],
+            $component->dispatched
+        );
+        $this->assertIsString($this->sessionData->getData(Checkout::SESSION_KEY_PREFIX . 'add_shipping_info'));
+        $this->assertIsString($this->sessionData->getData(Checkout::SESSION_KEY_PREFIX . 'add_payment_info'));
+    }
+
+    public function testMountOnlyResetsOwnSessionKeys(): void
+    {
+        $this->sessionData->setData(Checkout::SESSION_KEY_PREFIX . 'add_shipping_info', 'hash1');
+        $this->sessionData->setData(Checkout::SESSION_KEY_PREFIX . 'add_payment_info', 'hash2');
+        $this->sessionData->setData('other_key', 'other');
+
+        $this->createComponent()->mount();
+
+        $this->assertSame(['other_key' => 'other'], $this->sessionData->getData());
+    }
+
+    public function testPaymentWithStaleQuoteIdDoesNotConfigureEvent(): void
+    {
+        $this->givenQuote(0, 'checkmo', 42);
+        $this->addPaymentInfo->expects($this->never())->method('setCartId');
+        $this->addPaymentInfo->expects($this->never())->method('setPaymentMethod');
+
+        $component = $this->createComponent();
+        $component->triggerPaymentMethod();
+
+        $this->assertSame([], $component->dispatched);
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private function getOnAttributeArguments(string $methodName): array
+    {
+        $attributes = (new ReflectionMethod(Checkout::class, $methodName))->getAttributes(On::class);
+        $this->assertCount(1, $attributes, 'Method ' . $methodName . ' has one #[On] attribute');
+
+        return $attributes[0]->getArguments();
     }
 
     private function givenQuote(int $quoteId, string $paymentMethod, ?int $sessionQuoteId = null): void
