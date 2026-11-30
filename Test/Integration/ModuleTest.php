@@ -27,7 +27,9 @@ class ModuleTest extends TestCase
 
     public function testModuleIsLoadedAfterItsDependencies(): void
     {
-        $moduleNames = ObjectManager::getInstance()->get(ModuleList::class)->getNames();
+        $moduleList = ObjectManager::getInstance()->get(ModuleList::class);
+        $this->assertInstanceOf(ModuleList::class, $moduleList);
+        $moduleNames = $moduleList->getNames();
         $modulePosition = array_search(self::MODULE_NAME, $moduleNames, true);
         $this->assertIsInt($modulePosition);
 

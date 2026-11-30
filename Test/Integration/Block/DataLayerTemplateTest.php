@@ -64,9 +64,11 @@ class DataLayerTemplateTest extends TestCase
         $beginCheckout->method('get')->willReturn($event);
 
         $layout = ObjectManager::getInstance()->create(LayoutInterface::class);
-        $block = $layout->createBlock(Template::class);
-        $block->setTemplate('Yireo_GoogleTagManager2HyvaCheckout::data-layer.phtml');
-        $block->setData('begin_checkout_event', $beginCheckout);
+        $this->assertInstanceOf(LayoutInterface::class, $layout);
+        $block = $layout->createBlock(Template::class, '', ['data' => [
+            'template' => 'Yireo_GoogleTagManager2HyvaCheckout::data-layer.phtml',
+            'begin_checkout_event' => $beginCheckout,
+        ]]);
 
         return $block->toHtml();
     }
@@ -76,8 +78,9 @@ class DataLayerTemplateTest extends TestCase
      */
     private function getBeginCheckout(string $html): array
     {
-        $this->assertSame(1, preg_match('#const beginCheckout = (\{.*?\});\n#s', $html, $matches));
-        $data = json_decode($matches[1], true);
+        $json = preg_match('#const beginCheckout = (\{.*?\});\n#s', $html, $matches) === 1 ? $matches[1] : '';
+        $this->assertNotSame('', $json, 'begin_checkout JSON is rendered');
+        $data = json_decode($json, true);
         $this->assertIsArray($data);
 
         return $data;

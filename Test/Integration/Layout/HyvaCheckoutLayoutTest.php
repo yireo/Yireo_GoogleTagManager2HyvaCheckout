@@ -54,6 +54,7 @@ class HyvaCheckoutLayoutTest extends TestCase
     private function getBlockNodes(array $handles): array
     {
         $layout = ObjectManager::getInstance()->create(LayoutInterface::class);
+        $this->assertInstanceOf(LayoutInterface::class, $layout);
         $layout->getUpdate()->addHandle($handles);
         $layout->getUpdate()->load();
 
