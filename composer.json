@@ -12,9 +12,11 @@
         "yireo/magento2-googletagmanager2": "^3.10"
     },
     "require-dev": {
+        "ext-pcre": "*",
         "loki/magento2-functional-tests": "@dev",
         "magento/module-quote": "^101.0",
-        "phpunit/phpunit": "^9.5 || ^10.5"
+        "phpunit/phpunit": "^9.5 || ^10.5",
+        "yireo/magento2-integration-test-helper": "~0.0.24"
     },
     "license": "OSL-3.0",
     "autoload": {
