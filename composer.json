@@ -7,6 +7,7 @@
         "ext-json": "*",
         "magento/framework": "^102.0 || ^103.0",
         "magento/module-checkout": "^100.0",
+        "magento/module-quote": "^101.0",
         "magewirephp/magewire": "^3.7",
         "php": ">=8.2 <8.6",
         "yireo/magento2-googletagmanager2": "^3.10.10"
@@ -14,7 +15,6 @@
     "require-dev": {
         "ext-pcre": "*",
         "loki/magento2-functional-tests": "@dev",
-        "magento/module-quote": "^101.0",
         "phpunit/phpunit": "^9.5 || ^10.5",
         "yireo/magento2-integration-test-helper": "~0.0.24"
     },
