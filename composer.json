@@ -9,7 +9,7 @@
         "magento/module-checkout": "^100.0",
         "magewirephp/magewire": "^3.7",
         "php": ">=8.2 <8.6",
-        "yireo/magento2-googletagmanager2": "^3.10"
+        "yireo/magento2-googletagmanager2": "^3.10.10"
     },
     "require-dev": {
         "ext-pcre": "*",
