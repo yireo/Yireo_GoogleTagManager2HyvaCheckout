@@ -3,13 +3,10 @@ declare(strict_types=1);
 
 namespace Yireo\GoogleTagManager2HyvaCheckout\MageWire;
 
-use Magento\Checkout\Model\Session as CheckoutSession;
-use Magento\Framework\Exception\LocalizedException;
 use Magewirephp\Magewire\Attributes\On;
 use Magewirephp\Magewire\Component;
 use Magewirephp\Magewire\Features\SupportMagewireBackwardsCompatibility\HandleBackwardsCompatibility;
-use Yireo\GoogleTagManager2\DataLayer\Event\AddPaymentInfo;
-use Yireo\GoogleTagManager2\DataLayer\Event\AddShippingInfo;
+use Yireo\GoogleTagManager2HyvaCheckout\DataLayer\CheckoutEventPusher;
 
 /**
  * Native Magewire 3 component: runs without the Hyvä Checkout v1bc layer.
@@ -20,13 +17,10 @@ use Yireo\GoogleTagManager2\DataLayer\Event\AddShippingInfo;
 #[HandleBackwardsCompatibility(enabled: false)]
 class Checkout extends Component
 {
-    public const SESSION_KEY_PREFIX = 'yireo_gtm2_hyva_checkout_last_';
-    private const EVENT_NAMES = ['add_shipping_info', 'add_payment_info'];
+    public const SESSION_KEY_PREFIX = CheckoutEventPusher::SESSION_KEY_PREFIX;
 
     public function __construct(
-        private readonly CheckoutSession $checkoutSession,
-        private readonly AddShippingInfo $addShippingInfo,
-        private readonly AddPaymentInfo $addPaymentInfo
+        private readonly CheckoutEventPusher $checkoutEventPusher
     ) {
     }
 
@@ -35,9 +29,7 @@ class Checkout extends Component
      */
     public function mount(): void
     {
-        foreach (self::EVENT_NAMES as $eventName) {
-            $this->checkoutSession->unsetData(self::SESSION_KEY_PREFIX . $eventName);
-        }
+        $this->checkoutEventPusher->reset();
     }
 
     /**
@@ -48,47 +40,14 @@ class Checkout extends Component
     public function triggerShippingMethod(mixed ...$payload): void
     {
         $this->skipRender();
-        if ($this->getQuoteId() === 0) {
-            return;
-        }
-
-        try {
-            if ((int)$this->checkoutSession->getQuote()->getId() === 0) {
-                return;
-            }
-
-            $this->pushEvent($this->addShippingInfo->get());
-        } catch (LocalizedException $exception) {
-            return;
-        }
+        $this->pushEvent($this->checkoutEventPusher->getAddShippingInfoEvent());
     }
 
     #[On('payment_method_selected')]
     public function triggerPaymentMethod(mixed ...$payload): void
     {
         $this->skipRender();
-        if ($this->getQuoteId() === 0) {
-            return;
-        }
-
-        try {
-            $quote = $this->checkoutSession->getQuote();
-            $paymentMethod = (string)$quote->getPayment()->getMethod();
-            if ((int)$quote->getId() === 0 || $paymentMethod === '') {
-                return;
-            }
-
-            $this->addPaymentInfo->setCartId((int)$quote->getId());
-            $this->addPaymentInfo->setPaymentMethod($paymentMethod);
-            $this->pushEvent($this->addPaymentInfo->get());
-        } catch (LocalizedException $exception) {
-            return;
-        }
-    }
-
-    private function getQuoteId(): int
-    {
-        return (int)$this->checkoutSession->getQuoteId();
+        $this->pushEvent($this->checkoutEventPusher->getAddPaymentInfoEvent());
     }
 
     /**
@@ -99,17 +58,8 @@ class Checkout extends Component
      */
     private function pushEvent(array $event): void
     {
-        if ($event === []) {
-            return;
+        if ($this->checkoutEventPusher->shouldPush($event)) {
+            $this->dispatch('ga:trigger-event', $event);
         }
-
-        $sessionKey = self::SESSION_KEY_PREFIX . (string)($event['event'] ?? '');
-        $hash = hash('sha256', (string)json_encode($event));
-        if ($this->checkoutSession->getData($sessionKey) === $hash) {
-            return;
-        }
-
-        $this->checkoutSession->setData($sessionKey, $hash);
-        $this->dispatch('ga:trigger-event', $event);
     }
 }

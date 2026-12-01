@@ -17,6 +17,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use Yireo\GoogleTagManager2\DataLayer\Event\AddPaymentInfo;
 use Yireo\GoogleTagManager2\DataLayer\Event\AddShippingInfo;
+use Yireo\GoogleTagManager2HyvaCheckout\DataLayer\CheckoutEventPusher;
 use Yireo\GoogleTagManager2HyvaCheckout\MageWire\Checkout;
 
 class CheckoutTest extends TestCase
@@ -311,6 +312,8 @@ class CheckoutTest extends TestCase
 
     private function createComponent(): CheckoutDouble
     {
-        return new CheckoutDouble($this->checkoutSession, $this->addShippingInfo, $this->addPaymentInfo);
+        return new CheckoutDouble(
+            new CheckoutEventPusher($this->checkoutSession, $this->addShippingInfo, $this->addPaymentInfo)
+        );
     }
 }
