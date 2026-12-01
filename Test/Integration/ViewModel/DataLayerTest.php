@@ -65,7 +65,7 @@ class DataLayerTest extends TestCase
     public function testQuoteWithoutMethodsOnlyPushesBeginCheckout(): void
     {
         $quote = $this->givenSessionQuote('test_order_1');
-        $quote->getPayment()->setMethod(null);
+        $quote->getPayment()->setMethod('');
         $this->assertEmpty($quote->getShippingAddress()->getShippingMethod());
 
         $events = $this->createViewModel()->getInitialEvents();
