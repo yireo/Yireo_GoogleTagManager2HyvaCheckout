@@ -1,18 +1,29 @@
 <?php
 declare(strict_types=1);
 
-/** @version 2.0.1 */
+/** @version 2.1.0 */
 
 use Magento\Framework\View\Element\Template;
 use Yireo\GoogleTagManager2\DataLayer\Event\BeginCheckout as BeginCheckoutEvent;
 use Yireo\GoogleTagManager2HyvaCheckout\MageWire\Checkout as CheckoutComponent;
+use Yireo\GoogleTagManager2HyvaCheckout\ViewModel\DataLayer as DataLayerViewModel;
 
 /** @var Template $block */
-/** @var BeginCheckoutEvent $beginCheckoutEvent */
 /** @var CheckoutComponent $magewire */
+$viewModel = $block->getData('view_model');
 $beginCheckoutEvent = $block->getData('begin_checkout_event');
+$initialEvents = [];
+if ($viewModel instanceof DataLayerViewModel) {
+    $initialEvents = $viewModel->getInitialEvents();
+} elseif ($beginCheckoutEvent instanceof BeginCheckoutEvent) {
+    $initialEvents = [$beginCheckoutEvent->get()];
+}
+
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
-$beginCheckoutJson = json_encode($beginCheckoutEvent->get(), $jsonFlags) ?: '{}';
+$initialEventsJson = [];
+foreach ($initialEvents as $initialEvent) {
+    $initialEventsJson[] = json_encode($initialEvent, $jsonFlags) ?: '{}';
+}
 ?>
 <div class="hidden">
     <script>
@@ -29,10 +40,12 @@ $beginCheckoutJson = json_encode($beginCheckoutEvent->get(), $jsonFlags) ?: '{}'
                 }
             });
 
-            const beginCheckout = <?= /* @noEscape */ $beginCheckoutJson ?>;
-            if (isDataLayerEvent(beginCheckout)) {
-                yireoGoogleTagManager2Pusher(beginCheckout, 'Hyva Checkout');
-            }
+            const initialEvents = [<?= /* @noEscape */ implode(',', $initialEventsJson) ?>];
+            initialEvents.forEach(function (initialEvent) {
+                if (isDataLayerEvent(initialEvent)) {
+                    yireoGoogleTagManager2Pusher(initialEvent, 'Hyva Checkout');
+                }
+            });
         })();
     </script>
     <?php if (isset($hyvaCsp)): ?>

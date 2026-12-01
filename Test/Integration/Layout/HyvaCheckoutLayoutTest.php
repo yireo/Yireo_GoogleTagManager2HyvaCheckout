@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 use Yireo\GoogleTagManager2\DataLayer\Event\BeginCheckout;
 use Yireo\GoogleTagManager2HyvaCheckout\MageWire\Checkout;
+use Yireo\GoogleTagManager2HyvaCheckout\ViewModel\DataLayer;
 
 /**
  * @magentoAppArea frontend
@@ -35,6 +36,7 @@ class HyvaCheckoutLayoutTest extends TestCase
         $this->assertSame([
             'magewire' => Checkout::class,
             'begin_checkout_event' => BeginCheckout::class,
+            'view_model' => DataLayer::class,
         ], $arguments);
 
         foreach ($arguments as $className) {
