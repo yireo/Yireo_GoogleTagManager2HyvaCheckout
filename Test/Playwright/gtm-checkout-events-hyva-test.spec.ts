@@ -127,6 +127,35 @@ test.describe('GTM Hyvä Checkout events', function () {
         await dataLayer.event('add_shipping_info', {ecommerce: {shipping_tier: 'flatrate_flatrate'}}).toBePushedTimes(1);
         await dataLayer.expectNoDuplicateEvents();
     });
+
+    test('pushes shipping and payment methods already set on the quote on page load', async function ({page, dataLayer}) {
+        const serverErrors = trackServerErrors(page);
+        await gotoHyvaCheckout(page);
+        await selectMethod(page, page.locator('#shipping-method-option-flatrate_flatrate'));
+        await expect(paymentOptions(page).first()).toBeAttached();
+        await selectMethod(page, page.locator('#payment-method-option-checkmo'));
+        await dataLayer.event('add_payment_info', {ecommerce: {payment_type: 'checkmo'}}).toBePushed();
+
+        await page.reload();
+        await page.waitForLoadState('networkidle').catch(() => undefined);
+
+        await dataLayer.event('begin_checkout').toBePushedTimes(1);
+        const shipping = await dataLayer.event('add_shipping_info', {ecommerce: {shipping_tier: 'flatrate_flatrate'}}).toBePushed();
+        shipping.expectValidEcommerce();
+        const payment = await dataLayer.event('add_payment_info', {ecommerce: {payment_type: 'checkmo'}}).toBePushed();
+        payment.expectValidEcommerce();
+
+        await page.evaluate(() => {
+            (window as any).Magewire.dispatch('shipping_method_selected', {});
+            (window as any).Magewire.dispatch('payment_method_selected', {});
+        });
+        await page.waitForLoadState('networkidle').catch(() => undefined);
+        await dataLayer.event('add_shipping_info').toBePushedTimes(1);
+        await dataLayer.event('add_payment_info').toBePushedTimes(1);
+        await dataLayer.expectNoDuplicateEvents();
+
+        expect(serverErrors, 'No server errors').toEqual([]);
+    });
 });
 
 test.describe('GTM Hyvä Checkout events (GTM disabled)', function () {
