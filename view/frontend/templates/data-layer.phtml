@@ -11,6 +11,8 @@ use Yireo\GoogleTagManager2HyvaCheckout\MageWire\Checkout as CheckoutComponent;
 /** @var BeginCheckoutEvent $beginCheckoutEvent */
 /** @var CheckoutComponent $magewire */
 $beginCheckoutEvent = $block->getData('begin_checkout_event');
+$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+$beginCheckoutJson = json_encode($beginCheckoutEvent->get(), $jsonFlags) ?: '{}';
 ?>
 <div class="hidden">
     <script>
@@ -19,7 +21,7 @@ $beginCheckoutEvent = $block->getData('begin_checkout_event');
         });
 
         (function () {
-            yireoGoogleTagManager2Pusher(<?= /* @noEscape */ json_encode($beginCheckoutEvent->get()) ?>, 'Hyva Checkout');
+            yireoGoogleTagManager2Pusher(<?= /* @noEscape */ $beginCheckoutJson ?>, 'Hyva Checkout');
         })();
     </script>
     <?php if (isset($hyvaCsp)): ?>
