@@ -5,13 +5,13 @@
     "type": "magento2-module",
     "require": {
         "ext-json": "*",
+        "ext-pcre": "*",
         "magento/framework": "^102.0 || ^103.0",
         "magento/module-checkout": "^100.0",
         "magewirephp/magewire": "^1.6",
         "yireo/magento2-googletagmanager2": "^3.10"
     },
     "require-dev": {
-        "ext-pcre": "*",
         "phpunit/phpunit": "^9.5 || ^10.5"
     },
     "license": [
