@@ -33,6 +33,7 @@
         "Magento_Store",
         "Magento_Tax",
         "Magento_Theme",
+        "Magento_Ui",
         "Magento_User",
         "Magento_Variable",
         "Magewirephp_Magewire",
@@ -42,9 +43,9 @@
     "components": [],
     "config": [],
     "tests": {
-        "unit": 10,
-        "integration": 0,
-        "functional": 3
+        "unit": 20,
+        "integration": 22,
+        "functional": 12
     },
     "module_name": "Yireo_GoogleTagManager2HyvaCheckout",
     "composer_name": "yireo/magento2-googletagmanager2-hyva-checkout",
