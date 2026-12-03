@@ -195,41 +195,38 @@ jobs:
           docker cp /tmp/composer-cache/. "$PHP_CONTAINER:$COMPOSER_CACHE_DIR"
 
       - name: Add module source
+        env:
+          PLAYWRIGHT_THEME: ${{ matrix.theme }}
         run: |
           docker exec \
             -u root \
             -e COMPOSER_NAME \
             -e COMPOSER_DEV_REQUIREMENTS \
+            -e PLAYWRIGHT_THEME \
             "$PHP_CONTAINER" bash -lc '
             set -e
             cd /tmp/magento
             composer config repositories.local-source path /tmp/magento/package-source
-            EXTRA_PACKAGES=""
+            extra=()
             case "${COMPOSER_NAME}" in
               loki-checkout/*) 
-                EXTRA_PACKAGES="loki-checkout/magento2-core-cli loki-checkout/magento2-csp loki-checkout/magento2-functional-tests:dev-main loki-checkout/magento2-luma loki-checkout/magento2-sample-data"
+                extra+=(loki-checkout/magento2-core-cli loki-checkout/magento2-csp loki-checkout/magento2-functional-tests:dev-main loki-checkout/magento2-luma loki-checkout/magento2-sample-data)
                 ;;
             esac
+            if [[ $PLAYWRIGHT_THEME == hyva ]]; then
+              extra+=(hyva-themes/magento2-default-theme-csp hyva-themes/magento2-theme-module
+                hyva-themes/magento2-base-layout-reset hyva-themes/magento2-email-module
+                hyva-themes/magento2-graphql-tokens hyva-themes/magento2-graphql-view-model
+                hyva-themes/magento2-compat-module-fallback)
+              if [[ $COMPOSER_NAME == loki-checkout/* && $COMPOSER_NAME != loki-checkout/magento2-hyva ]]; then
+                extra+=(loki-checkout/magento2-hyva)
+              fi
+            fi
             composer require -n --prefer-dist -- \
-              "${COMPOSER_NAME}:@dev" ${EXTRA_PACKAGES} \
+              "${COMPOSER_NAME}:@dev" "${extra[@]}" \
               loki/magento2-functional-tests:dev-main \
               yireo/magento2-enable-module-sequence:@dev
             test -z "${COMPOSER_DEV_REQUIREMENTS}" || composer require -n --dev --prefer-dist --with-all-dependencies -- ${COMPOSER_DEV_REQUIREMENTS}
-          '
-
-      - name: Install Hyva dependencies
-        if: matrix.theme == 'hyva'
-        run: |
-          docker exec -u root -w /tmp/magento -e COMPOSER_NAME "$PHP_CONTAINER" bash -ec '
-            extra=()
-            if [[ $COMPOSER_NAME == loki-checkout/* && $COMPOSER_NAME != loki-checkout/magento2-hyva ]]; then
-              extra+=(loki-checkout/magento2-hyva)
-            fi
-            composer require -n --prefer-dist --with-all-dependencies -- "${extra[@]}" \
-              hyva-themes/magento2-default-theme-csp hyva-themes/magento2-theme-module \
-              hyva-themes/magento2-base-layout-reset hyva-themes/magento2-email-module \
-              hyva-themes/magento2-graphql-tokens hyva-themes/magento2-graphql-view-model \
-              hyva-themes/magento2-compat-module-fallback
           '
 
       - name: Copy Composer cache out of PHP container
