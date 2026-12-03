@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 03 December 2026
+### Fixed
+- Push `add_shipping_info` and `add_payment_info` on checkout load when the corresponding method is already selected (#280).
+- Prevent duplicate `add_shipping_info` events caused by unstable cart item numbering by requiring `yireo/magento2-googletagmanager2` ^3.10.10.
+
+### Changed
+- Declare `Magento_Quote` as a module dependency.
+
 ## [2.0.1] - 26 November 2026
 ### Fixed
 - Escape the `begin_checkout` data layer JSON as HTML-safe, so stored data like product names can not break out of the inline script

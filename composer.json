@@ -1,6 +1,6 @@
 {
     "name": "yireo/magento2-googletagmanager2-hyva-checkout",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "description": "N/A",
     "type": "magento2-module",
     "require": {
