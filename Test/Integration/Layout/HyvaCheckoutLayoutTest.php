@@ -30,7 +30,7 @@ class HyvaCheckoutLayoutTest extends TestCase
 
         $arguments = [];
         foreach ($blockNode->xpath('arguments/argument') ?: [] as $argument) {
-            $arguments[(string)$argument['name']] = trim((string)$argument);
+            $arguments[(string)$argument['name']] = trim((string)$argument, " \f\n\r\t\v\x00");
         }
 
         $this->assertSame([
